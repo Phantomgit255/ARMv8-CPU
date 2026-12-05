@@ -18,3 +18,19 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Vivado generated directories
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+*.runs/
+*.gen/
+.Xil/
+
+# Generated files
+*.jou
+*.log
+*.str
+*.wdb
+*.vcd
