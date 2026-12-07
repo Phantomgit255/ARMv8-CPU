@@ -36,10 +36,13 @@ module core(
     wire [2:0] SignOp;
     wire [63:0] BusA, BusB, SignExOut, ALU_Result, ALU_b, wb_data, Next_PC;
     wire Zero;
-
+    wire Setflags, Neg, Carry, Overflow;
+    wire BCond, cond_true;
+    wire [3:0] Flags;
     wire [4:0] RA = instruction[9:5];
     wire [4:0] RB = Reg2Loc ? instruction[4:0] : instruction[20:16]; //mux
     wire [4:0] RW = instruction[4:0];
+   
 
     reg [63:0] PC_reg;
     assign PC = PC_reg;
@@ -51,7 +54,7 @@ module core(
         .Reg2Loc(Reg2Loc), .ALUSrc(ALUSrc), .MemtoReg(MemtoReg),
         .RegWrite(RegWrite), .MemRead(MemRead), .MemWrite(MemWrite),
         .Branch(Branch), .Uncondbranch(Uncondbranch),
-        .ALUOp(ALUOp), .SignOp(SignOp), .opcode(instruction[31:21])
+        .ALUOp(ALUOp), .SignOp(SignOp), .opcode(instruction[31:21]), .Setflags(Setflags), .BCond(BCond), .funct(instruction[15:10])
     );
 
     signext u_signext(
@@ -67,8 +70,9 @@ module core(
 
     alu u_alu(
         .BusW(ALU_Result), .BusA(BusA), .BusB(ALU_b),
-        .ALUCtrl(ALUOp), .Zero(Zero)
+        .ALUCtrl(ALUOp), .Zero(Zero), .Neg(Neg), .Carry(Carry), .Overflow(Overflow)
     );
+    setflags u_setflags(.Clk(Clk), .Setflags(Setflags), .FlagsIn({Neg, Zero, Carry, Overflow}), .Flags(Flags));
 
     assign DMemAddr      = ALU_Result;
     assign DMemWriteData = BusB;
@@ -78,6 +82,8 @@ module core(
 
     NextPC u_nextpc(
         .NextPC(Next_PC), .CurrentPC(PC_reg), .SignExtImm64(SignExOut),
-        .Branch(Branch), .ALUZero(Zero), .Uncondbranch(Uncondbranch)
+        .Branch(Branch), .ALUZero(Zero), .Uncondbranch(Uncondbranch|(BCond && cond_true))
     );
+    
+    condcheck u_condcheck(.cond(instruction[3:0]), .Flags(Flags), .cond_true(cond_true));
 endmodule
