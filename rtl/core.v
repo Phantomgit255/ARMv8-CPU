@@ -42,19 +42,26 @@ module core(
     wire [4:0] RA = instruction[9:5];
     wire [4:0] RB = Reg2Loc ? instruction[4:0] : instruction[20:16]; //mux
     wire [4:0] RW = instruction[4:0];
-   
-
+   wire IsDiv, DivSigned, div_busy, div_done;
+   wire [63:0] div_q;
+   wire stall = IsDiv & ~div_done;
     reg [63:0] PC_reg;
     assign PC = PC_reg;
     always @(posedge Clk)
         if (reset) PC_reg <= 64'd0;
-        else       PC_reg <= Next_PC;
-
+        else if (!stall)      PC_reg <= Next_PC;
+   
+   div_unit u_div(
+        .Clk(Clk), .reset(reset), .start(IsDiv),
+        .dividend(BusA), .divisor(BusB), .is_signed(DivSigned),
+        .busy(div_busy), .done(div_done), .quotient(div_q), .remainder()
+    );
     control u_control(
         .Reg2Loc(Reg2Loc), .ALUSrc(ALUSrc), .MemtoReg(MemtoReg),
         .RegWrite(RegWrite), .MemRead(MemRead), .MemWrite(MemWrite),
         .Branch(Branch), .Uncondbranch(Uncondbranch),
-        .ALUOp(ALUOp), .SignOp(SignOp), .opcode(instruction[31:21]), .Setflags(Setflags), .BCond(BCond), .funct(instruction[15:10])
+        .ALUOp(ALUOp), .SignOp(SignOp), .opcode(instruction[31:21]), .Setflags(Setflags), .BCond(BCond), .funct(instruction[15:10]),
+        .IsDiv(IsDiv), .DivSigned(DivSigned)
     );
 
     signext u_signext(
@@ -63,7 +70,7 @@ module core(
 
     regfile u_regfile(
         .BusA(BusA), .BusB(BusB), .BusW(wb_data),
-        .RA(RA), .RB(RB), .RW(RW), .RegWr(RegWrite), .Clk(Clk)
+        .RA(RA), .RB(RB), .RW(RW), .RegWr(RegWrite & ~stall), .Clk(Clk)
     );
 
     assign ALU_b = ALUSrc ? SignExOut : BusB; //mux
@@ -78,7 +85,7 @@ module core(
     assign DMemWriteData = BusB;
     assign DMemRead      = MemRead;
     assign DMemWrite     = MemWrite;
-    assign wb_data       = MemtoReg ? DMemReadData : ALU_Result; //mux
+    assign wb_data       = IsDiv ? div_q : (MemtoReg ? DMemReadData : ALU_Result);
 
     NextPC u_nextpc(
         .NextPC(Next_PC), .CurrentPC(PC_reg), .SignExtImm64(SignExOut),

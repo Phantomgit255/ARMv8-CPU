@@ -29,8 +29,6 @@
 `define LSR 4'b1001
 `define ASR 4'b1010
 `define MUL 4'b1011
-`define UDIV 4'b1100
-`define SDIV 4'b1101
 module alu(
     output reg[63:0] BusW,
     input [63:0] BusA,
@@ -55,18 +53,6 @@ always @(*) begin
         `LSR: BusW = BusA>>BusB[5:0];
         `ASR: BusW = $signed(BusA) >>> BusB[5:0];
         `MUL: BusW = BusA*BusB;
-        `UDIV: begin
-            if(BusB == 64'd0)
-                BusW = 64'd0;
-            else
-                BusW = BusA/BusB;
-          end
-         `SDIV: begin
-            if(BusB == 64'd0)
-                BusW = 64'd0;
-            else
-                BusW = $signed(BusA)/$signed(BusB);
-             end
                 
         default:BusW = 64'b0;
      endcase

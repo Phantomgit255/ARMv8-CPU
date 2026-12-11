@@ -20,27 +20,41 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
+`timescale 1ns / 1ps
+
 module top #(
-    parameter IMEM_N = 8,
-    parameter DMEM_N = 8,
-    parameter IMEM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex")(
-    input Clk,
-    input reset,
-    output [7:0] debug_pc
-
-    );
-    //Connections between the CPU and Instr memory, data memory
-    assign debug_pc = PC[9:2];
-    wire [63:0] PC;
+    parameter IMEM_N    = 8,
+    parameter DMEM_N    = 8,
+    parameter IMEM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex"
+)(
+    input        Clk,
+    input        reset,
+    output [7:0] debug_pc,
+    output reg   debug_sig
+);
+    wire [63:0] PC, DMemAddr, DMemWriteData, DMemReadData;
     wire [31:0] instruction;
+    wire        DMemRead, DMemWrite;
 
-    wire [63:0] DMemAddr;
-    wire [63:0] DMemWriteData;
-    wire [63:0] DMemReadData;
-    
-    wire DMemRead;
-    wire DMemWrite;
-    Imem #(.N(IMEM_N), .INIT_FILE(IMEM_FILE)) u_imem(.PC(PC), .instruction(instruction));
-    core u_core(.Clk(Clk), .reset(reset), .instruction(instruction), .DMemReadData(DMemReadData), .PC(PC), .DMemAddr(DMemAddr), .DMemWriteData(DMemWriteData), .DMemRead(DMemRead), .DMemWrite(DMemWrite));
-    dmem #(.N(DMEM_N)) u_dmem(.Clk(Clk), .Addr(DMemAddr), .WriteData(DMemWriteData), .MemRead(DMemRead), .MemWrite(DMemWrite), .ReadData(DMemReadData)); 
+    Imem #(.N(IMEM_N), .INIT_FILE(IMEM_FILE)) u_imem (
+        .PC(PC), .instruction(instruction)
+    );
+
+    core u_core (
+        .Clk(Clk), .reset(reset),
+        .instruction(instruction), .DMemReadData(DMemReadData),
+        .PC(PC), .DMemAddr(DMemAddr), .DMemWriteData(DMemWriteData),
+        .DMemRead(DMemRead), .DMemWrite(DMemWrite)
+    );
+
+    dmem #(.N(DMEM_N)) u_dmem (
+        .Clk(Clk), .Addr(DMemAddr), .WriteData(DMemWriteData),
+        .MemRead(DMemRead), .MemWrite(DMemWrite), .ReadData(DMemReadData)
+    );
+
+    assign debug_pc = PC[9:2];
+
+    // Observation tap: one flop that depends on every wide bus, so synthesis keeps the full 64-bit design
+    always @(posedge Clk)
+        debug_sig <= ^{PC, DMemAddr, DMemWriteData, DMemReadData};
 endmodule

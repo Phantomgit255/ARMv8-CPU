@@ -44,6 +44,8 @@ module control(
     output reg[2:0] SignOp,
     output reg Setflags,
     output reg BCond,
+    output reg IsDiv,
+    output reg DivSigned,
     input [10:0] opcode,
     input [5:0] funct
 
@@ -61,6 +63,8 @@ always@(*) begin
     SignOp = 3'b000;
     Setflags = 0;
     BCond = 0;
+    IsDiv = 0;
+    DivSigned = 0;
     casez(opcode)
           
         // LDUR
@@ -178,8 +182,8 @@ always@(*) begin
         6'b001000: begin ALUOp = 4'b1000; RegWrite = 1; end //LSLV
         6'b001001: begin ALUOp = 4'b1001; RegWrite = 1; end //LSRV
         6'b001010: begin ALUOp = 4'b1010; RegWrite = 1; end //ASRV
-        6'b000010:begin ALUOp = 4'b1100; RegWrite =1; end //UDIV
-        6'b000011:begin ALUOp = 4'b1101; RegWrite = 1; end //SDIV
+        6'b000010:begin IsDiv = 1; DivSigned = 0 ; RegWrite =1; end //UDIV
+        6'b000011:begin IsDiv = 1;DivSigned = 1; RegWrite = 1; end //SDIV
         
         default: ;
    endcase
