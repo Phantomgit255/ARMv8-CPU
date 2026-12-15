@@ -20,9 +20,12 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module core_pipeline(
+module core_pipeline #(
+    parameter USE_CACHE = 0)(
     input Clk,
     input reset,
+    input ICacheReady,
+    input DCacheReady,
     input [31:0] instruction,
     output reg [63:0] PC,
     input [63:0] DMemReadData,
@@ -36,6 +39,9 @@ module core_pipeline(
     wire idex_stall;
     wire exmem_stall;
     wire memwb_stall;
+    wire instruction_cache_stall;
+    wire data_cache_stall;
+    wire cache_stall;
     wire flush_ifid;
     wire flush_idex;
     wire [63:0] WB_ReadData;
@@ -334,10 +340,10 @@ end
     );
     
     //Branch Decision
-    assign branch_taken = ID_valid && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
+    assign branch_taken = ID_valid && !cache_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
     assign branch_target = ID_PC + ID_Immediate;
     assign flush_ifid = branch_taken;
-    assign flush_idex = branch_taken || load_use_stall;
+    assign flush_idex = !cache_stall && (branch_taken || load_use_stall);
       EX_MEM u_EX_MEM(
         .Clk(Clk),
         .reset(reset),
@@ -397,10 +403,13 @@ MEM_WB u_MEM_WB(
     assign uses_Rn = !Uncondbranch_ID && !BCond_ID && !Branch_ID;
     assign uses_Rm = (!ALUSrc_ID || MemWrite_ID) && !Uncondbranch_ID && !BCond_ID;
     assign load_use_stall = IF_valid && ID_valid && ID_MemRead && (ID_Rd != 5'd31) && ((uses_Rn && ( ID_Rd == Rn_ID)) || (uses_Rm && (ID_Rd == Rm_ID)));
-    assign pc_stall = (load_use_stall || div_stall) && !branch_taken;
-    assign ifid_stall = (load_use_stall || div_stall) && !branch_taken;
-    assign idex_stall = div_stall;
-    assign exmem_stall = 1'b0;
-    assign memwb_stall = 1'b0;
+    assign instruction_cache_stall = USE_CACHE && !ICacheReady;
+    assign data_cache_stall = USE_CACHE && EX_valid && (EX_MemRead || EX_MemWrite) && !DCacheReady;
+    assign cache_stall = instruction_cache_stall || data_cache_stall;
+    assign pc_stall = cache_stall || ((load_use_stall || div_stall) && !branch_taken);
+    assign ifid_stall = cache_stall|| ((load_use_stall || div_stall) && !branch_taken);
+    assign idex_stall = cache_stall || div_stall;
+    assign exmem_stall = cache_stall;
+    assign memwb_stall = cache_stall;
     assign div_stall = ID_valid && ID_IsDiv && !div_done;
 endmodule
