@@ -93,6 +93,12 @@ module cache #(
              end
              end
             reg[1:0] cache_state;
+            integer access_count;
+            integer hit_count;
+            integer miss_count;
+            reg access_pending;
+            reg [63:0] pending_address;
+            reg pending_write;
             reg [63:0] miss_address; //address that caused the muss
             reg [56:0] miss_tag; //tag of the requested block
             reg [2:0] miss_set; //set index of the requested block
@@ -123,6 +129,12 @@ module cache #(
                     mem_read_request <= 1'b0;
                     mem_write_request <= 1'b0;
                     mem_address <= 64'd0;
+                    access_count <= 0;
+                    hit_count <= 0;
+                    miss_count <= 0;
+                    access_pending <= 1'b0;
+                    pending_address <= 64'd0;
+                    pending_write <= 1'b0;
                     for(i=0; i<NUM_SETS; i=i+1) begin
                         for(j=0; j<ASSOCIATIVITY; j = j+1) begin
                           valid_array[i][j] <= 1'b0;
@@ -137,6 +149,28 @@ module cache #(
                         IDLE: begin
                             mem_read_request <= 1'b0;
                             mem_write_request <= 1'b0;
+                            if(request) begin
+                               if(access_pending && (address == pending_address) && (write_request == pending_write)) begin  
+                                    access_pending <= 1'b0; end
+                                else begin
+                                  access_count <= access_count + 1;
+                                if(cache_hit)
+                                    hit_count <= hit_count +1;
+                                else
+                                miss_count <= miss_count +1;
+                                if(!cache_hit && !write_request) begin
+                                    access_pending <= 1'b1;
+                                    pending_address <= address;
+                                    pending_write <= write_request;
+                                    end
+                                    else begin
+                                        access_pending <= 1'b0;
+                             end
+                           end
+                           end
+                           else begin 
+                           access_pending <= 1'b0;
+                            end
                             if(cache_hit && request) begin
                                 if(write_request) begin
                                     if(word_select == 1'b0) begin

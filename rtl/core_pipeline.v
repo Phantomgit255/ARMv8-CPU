@@ -340,10 +340,10 @@ end
     );
     
     //Branch Decision
-    assign branch_taken = ID_valid && !cache_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
+    assign branch_taken = ID_valid && !data_cache_stall && !div_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
     assign branch_target = ID_PC + ID_Immediate;
-    assign flush_ifid = branch_taken;
-    assign flush_idex = !cache_stall && (branch_taken || load_use_stall);
+    assign flush_ifid = branch_taken || (instruction_cache_stall && !data_cache_stall && !load_use_stall && !div_stall);
+    assign flush_idex = !data_cache_stall && !div_stall && (branch_taken || load_use_stall);
       EX_MEM u_EX_MEM(
         .Clk(Clk),
         .reset(reset),
@@ -406,10 +406,10 @@ MEM_WB u_MEM_WB(
     assign instruction_cache_stall = USE_CACHE && !ICacheReady;
     assign data_cache_stall = USE_CACHE && EX_valid && (EX_MemRead || EX_MemWrite) && !DCacheReady;
     assign cache_stall = instruction_cache_stall || data_cache_stall;
-    assign pc_stall = cache_stall || ((load_use_stall || div_stall) && !branch_taken);
-    assign ifid_stall = cache_stall|| ((load_use_stall || div_stall) && !branch_taken);
-    assign idex_stall = cache_stall || div_stall;
-    assign exmem_stall = cache_stall;
-    assign memwb_stall = cache_stall;
+    assign pc_stall = data_cache_stall || ((instruction_cache_stall || load_use_stall || div_stall) && !branch_taken);
+    assign ifid_stall = data_cache_stall|| ((load_use_stall || div_stall) && !branch_taken);
+    assign idex_stall = data_cache_stall || div_stall;
+    assign exmem_stall = data_cache_stall;
+    assign memwb_stall = data_cache_stall;
     assign div_stall = ID_valid && ID_IsDiv && !div_done;
 endmodule

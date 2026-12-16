@@ -76,6 +76,24 @@ always@(*) begin
             ALUSrc   = 1;
             RegWrite = 1;
         end
+                    // LDR (Unsigned Offset)
+        11'b11111001010: begin
+            SignOp   = 3'b101;
+            MemRead  = 1;
+            ALUOp    = 4'b0010;
+            MemtoReg = 1;
+            ALUSrc   = 1;
+            RegWrite = 1;
+        end
+
+        // STR (Unsigned Offset)
+        11'b11111001000: begin
+            SignOp   = 3'b101;
+            Reg2Loc  = 1;
+            ALUOp    = 4'b0010;
+            MemWrite = 1;
+            ALUSrc   = 1;
+        end
 
         // STUR
         11'b11111000000: begin

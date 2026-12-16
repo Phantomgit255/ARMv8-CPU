@@ -24,7 +24,8 @@
 //offset bits = log2(16) = 4 bits
 module cache_memory #(
     parameter MEMORY_SIZE = 4096, //4 KB by default
-    parameter MEMORY_LATENCY = 5 )( //no of cycles to memory takes to respond
+    parameter MEMORY_LATENCY = 5,
+    parameter LOAD_PROGRAM = 1 )( //no of cycles to memory takes to respond
     input wire Clk,
     input wire reset,
     
@@ -39,21 +40,64 @@ module cache_memory #(
     input wire [63:0] mem_write_data // 64 bit value to write
     );
     
-    localparam NUM_BLOCKS = MEMORY_SIZE/16;
+    localparam TOTAL_MEMORY_SIZE = 2*MEMORY_SIZE;
+    localparam NUM_BLOCKS = TOTAL_MEMORY_SIZE/16;
     reg [127:0] memory [0:NUM_BLOCKS-1]; //stores the actual 128 bit block
     localparam IDLE = 2'b00;
     localparam BUSY = 2'b01;
     localparam DONE = 2'b10;
     reg[1:0] memory_state;
     reg [63:0] saved_address; //stores the reqyested addres while the memory is busy
+    wire [63:0] saved_block_index;
+    assign saved_block_index = saved_address >> 4;
     reg [63:0] saved_write_data; //stores the data being written
     reg saved_write_request; //distinguishes reads from writes
     integer delay_count; //counts the cycles until the operation completes
     integer i;
     initial begin
-        for(i =0; i< NUM_BLOCKS; i=i+1)
+        for(i =0; i< NUM_BLOCKS; i=i+1) begin
             memory[i] = 128'd0;
             end
+          if(LOAD_PROGRAM) begin
+            memory[0] = {
+    32'hF9008003,
+    32'h9B027C23,
+    32'hD28000E2,
+    32'hD2800C81
+};
+        
+        memory[1] = {
+    32'h9AC20CC7,
+    32'hCB0103E6,
+    32'h9AC20C25,
+    32'h9AC20864
+};
+        
+        memory[2] = { 32'hD280018A,
+        32'hD2800029,
+        32'h9ADF0828,
+        32'hD2800C68};
+        
+        memory[3] = {
+         32'h9AC229AE,
+        32'hCB0B03ED,
+        32'h9AC2256C,
+        32'h9ACA212B};
+        
+memory[4] = {
+    32'hF9408411,
+    32'hF900840E,
+    32'hF9408010,
+    32'h9AC225AF
+};
+        
+        
+        memory[5] = {
+         96'd0,
+        32'h14000000};
+        end
+        end
+            
      always@(posedge  Clk) begin
         if(reset) begin
             memory_state <= IDLE;
@@ -83,12 +127,12 @@ module cache_memory #(
                           else begin
                             if(saved_write_request) begin
                                 if(saved_address[3] == 1'b0)
-                                    memory[saved_address[11:4]][63:0] <= saved_write_data;
+                                    memory[saved_block_index][63:0] <= saved_write_data;
                                     else
-                                         memory[saved_address[11:4]][127:64] <= saved_write_data;
+                                         memory[saved_block_index][127:64] <= saved_write_data;
                                    end
                                    else begin
-                                    mem_read_data <= memory[saved_address[11:4]];
+                                    mem_read_data <= memory[saved_block_index];
                                     end
                                     mem_ready <= 1'b1;
                                     memory_state <= DONE;

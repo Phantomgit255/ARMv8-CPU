@@ -46,6 +46,9 @@ module signext(
           `MOVZtype:begin
             SignExOut = {48'b0, Instruction[20:5]}<<{Instruction[22:21], 4'b0000};
             end
+           3'b101: begin
+    SignExOut = {49'b0, Instruction[21:10], 3'b000};
+end
            default: begin 
             SignExOut = 64'b0;
            end

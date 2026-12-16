@@ -40,7 +40,8 @@ reg [127:0] received_data;
 // Memory under test
 cache_memory #(
     .MEMORY_SIZE(4096),
-    .MEMORY_LATENCY(3)
+    .MEMORY_LATENCY(3),
+    .LOAD_PROGRAM(0)
 ) DUT (
     .Clk(Clk),
     .reset(reset),
