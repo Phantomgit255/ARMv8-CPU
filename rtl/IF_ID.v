@@ -78,6 +78,7 @@ module ID_EX(
     input Setflags_in,
     input BCond_in,
     input IsDiv_in,
+    input IsMul_in,
     input DivSigned_in,
     input valid_in,
     
@@ -100,6 +101,7 @@ module ID_EX(
     output reg Setflags_out,
     output reg BCond_out,
     output reg IsDiv_out,
+    output reg IsMul_out,
     output reg DivSigned_out,
     output reg valid
 );
@@ -127,6 +129,7 @@ module ID_EX(
             BCond_out <= 1'b0;
             IsDiv_out <= 1'b0;
             DivSigned_out <= 1'b0;
+            IsMul_out <= 1'b0;
 
             valid <= 1'b0;
         end
@@ -146,6 +149,7 @@ module ID_EX(
             BCond_out <= 1'b0;
             IsDiv_out <= 1'b0;
             DivSigned_out <= 1'b0;
+            IsMul_out <= 1'b0;
         end
         
         else if(!stall) begin
@@ -171,7 +175,7 @@ module ID_EX(
             BCond_out <= BCond_in;
             IsDiv_out <= IsDiv_in;
             DivSigned_out <= DivSigned_in;
-
+            IsMul_out <= IsMul_in;
             valid <= valid_in;
             end
             end

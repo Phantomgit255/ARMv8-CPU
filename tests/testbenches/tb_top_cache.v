@@ -19,7 +19,6 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-
 module tb_top_cache;
 
     reg Clk;
@@ -27,14 +26,22 @@ module tb_top_cache;
 
     integer cpu_store_count = 0;
     integer memory_write_count = 0;
+    integer total_cycles = 0;
+    integer retired_instructions = 0;
+
+    integer load_use_stall_cycles = 0;
+    integer divider_stall_cycles = 0;
+    integer multiplier_stall_cycles = 0;
+    integer data_cache_stall_cycles = 0;
+    integer branch_count = 0;
 
     reg previous_div_stall;
 
     top_cache #(
         .MEMORY_SIZE(4096),
         .MEMORY_LATENCY(5),
-        .LOAD_PROGRAM(1)
-    ) DUT (
+        .LOAD_PROGRAM(1),
+       .PROGRAM_FILE("C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/benchmark_branch.hex")) DUT (
         .Clk(Clk),
         .reset(reset)
     );
@@ -42,7 +49,7 @@ module tb_top_cache;
     // Clock
     always #5 Clk = ~Clk;
 
-    // Reset and simulation duration
+    // Reset and benchmark completion
     initial begin
         Clk = 1'b0;
         reset = 1'b1;
@@ -51,64 +58,66 @@ module tb_top_cache;
         #20;
         reset = 1'b0;
 
-        #5000;
+        // Wait for the first taken branch
+        wait (branch_count == 1);
 
-        $display("\n========== SIMULATION TIMEOUT ==========");
+        // Allow the pipeline to drain
+        repeat (3) @(posedge Clk);
+        #1;
+
+        $display("\n========== BENCHMARK COMPLETED ==========");
         $display("Final PC = %h", DUT.PC);
-        $display("========================================");
-
-        // Final memory check
-        $display("\n========== FINAL MEMORY CHECK ==========");
-
-        $display("Instruction Block 0 = %h", DUT.MainMemory.memory[0]);
-        $display("Data Block 272      = %h", DUT.MainMemory.memory[272]);
-
-        $display("Expected Instruction Block 0 = f90080039b027c23d28000e2d2800c81");
-        $display("Expected Data Block 272      = ffffffffffffffe000000000000002bc");
-
-        if (DUT.MainMemory.memory[0] ==
-            128'hf90080039b027c23d28000e2d2800c81)
-            $display("PASS: Instruction memory remains unchanged.");
-        else
-            $display("FAIL: Instruction memory was modified.");
-
-        if (DUT.MainMemory.memory[272] ==
-            128'hffffffffffffffe000000000000002bc)
-            $display("PASS: Data was written to the separate data region.");
-        else
-            $display("FAIL: Data memory contents do not match.");
-
-        $display("========================================");
+        $display("=========================================");
 
         // Write transaction counts
         $display("\n========== WRITE TRANSACTION COUNTS ==========");
         $display("CPU Store Count         = %0d", cpu_store_count);
         $display("Main Memory Write Count = %0d", memory_write_count);
         $display("===============================================");
-        
+
         // I-cache statistics
-$display("\n========== I-CACHE STATISTICS ==========");
-$display("Accesses = %0d", DUT.ICache.access_count);
-$display("Hits     = %0d", DUT.ICache.hit_count);
-$display("Misses   = %0d", DUT.ICache.miss_count);
+        $display("\n========== I-CACHE STATISTICS ==========");
+        $display("Accesses = %0d", DUT.ICache.access_count);
+        $display("Hits     = %0d", DUT.ICache.hit_count);
+        $display("Misses   = %0d", DUT.ICache.miss_count);
 
-if (DUT.ICache.access_count > 0)
-    $display("Hit Rate = %0.2f%%",
-        100.0 * DUT.ICache.hit_count / DUT.ICache.access_count);
+        if (DUT.ICache.access_count > 0)
+            $display("Hit Rate = %0.2f%%",
+                100.0 * DUT.ICache.hit_count / DUT.ICache.access_count);
 
-$display("========================================");
+        $display("========================================");
 
-// D-cache statistics
-$display("\n========== D-CACHE STATISTICS ==========");
-$display("Accesses = %0d", DUT.DCache.access_count);
-$display("Hits     = %0d", DUT.DCache.hit_count);
-$display("Misses   = %0d", DUT.DCache.miss_count);
+        // D-cache statistics
+        $display("\n========== D-CACHE STATISTICS ==========");
+        $display("Accesses = %0d", DUT.DCache.access_count);
+        $display("Hits     = %0d", DUT.DCache.hit_count);
+        $display("Misses   = %0d", DUT.DCache.miss_count);
 
-if (DUT.DCache.access_count > 0)
-    $display("Hit Rate = %0.2f%%",
-        100.0 * DUT.DCache.hit_count / DUT.DCache.access_count);
+        if (DUT.DCache.access_count > 0)
+            $display("Hit Rate = %0.2f%%",
+                100.0 * DUT.DCache.hit_count / DUT.DCache.access_count);
 
-$display("========================================");
+        $display("========================================");
+
+        // CPU performance
+        $display("\n========== CPU PERFORMANCE ==========");
+        $display("Total Cycles             = %0d", total_cycles);
+        $display("Retired Instructions     = %0d", retired_instructions);
+
+        if (retired_instructions > 0) begin
+            $display("CPI                      = %0.4f",
+                1.0 * total_cycles / retired_instructions);
+
+            $display("IPC                      = %0.4f",
+                1.0 * retired_instructions / total_cycles);
+        end
+
+        $display("Load-Use Stall Cycles    = %0d", load_use_stall_cycles);
+        $display("Divider Stall Cycles     = %0d", divider_stall_cycles);
+        $display("Multiplier Stall Cycles  = %0d", multiplier_stall_cycles);
+        $display("Data Cache Stall Cycles  = %0d", data_cache_stall_cycles);
+        $display("Branches Taken           = %0d", branch_count);
+        $display("======================================");
 
         $finish;
     end
@@ -189,4 +198,39 @@ $display("========================================");
         end
     end
 
-endmodule 
+    // CPU performance counters
+    always @(posedge Clk) begin
+        if (reset) begin
+            total_cycles = 0;
+            retired_instructions = 0;
+
+            load_use_stall_cycles = 0;
+            divider_stall_cycles = 0;
+            multiplier_stall_cycles = 0;
+            data_cache_stall_cycles = 0;
+            branch_count = 0;
+        end
+        else begin
+            total_cycles = total_cycles + 1;
+
+            if (DUT.CPU.WB_valid)
+                retired_instructions = retired_instructions + 1;
+
+            if (DUT.CPU.load_use_stall)
+                load_use_stall_cycles = load_use_stall_cycles + 1;
+
+            if (DUT.CPU.div_stall)
+                divider_stall_cycles = divider_stall_cycles + 1;
+
+            if (DUT.CPU.mul_stall)
+                multiplier_stall_cycles = multiplier_stall_cycles + 1;
+
+            if (DUT.CPU.data_cache_stall)
+                data_cache_stall_cycles = data_cache_stall_cycles + 1;
+
+            if (DUT.CPU.branch_taken)
+                branch_count = branch_count + 1;
+        end
+    end
+
+endmodule

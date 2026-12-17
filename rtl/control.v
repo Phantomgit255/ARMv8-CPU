@@ -45,6 +45,7 @@ module control(
     output reg Setflags,
     output reg BCond,
     output reg IsDiv,
+    output reg IsMul,
     output reg DivSigned,
     input [10:0] opcode,
     input [5:0] funct
@@ -64,6 +65,7 @@ always@(*) begin
     Setflags = 0;
     BCond = 0;
     IsDiv = 0;
+    IsMul = 0;
     DivSigned = 0;
     casez(opcode)
           
@@ -206,7 +208,7 @@ always@(*) begin
         default: ;
    endcase
     11'b10011011000: if(funct == 6'b011111) begin  //MUL
-        ALUOp = 4'b1011; RegWrite = 1;
+        ALUOp = 4'b1011; RegWrite = 1; IsMul = 1;
       end
         
         // Undefined opcodes
@@ -221,6 +223,7 @@ always@(*) begin
             Uncondbranch = 0;
             ALUOp        = 4'b0000;
             SignOp       = 2'b00;
+            IsMul = 0;
         end
       endcase
  end

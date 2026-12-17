@@ -25,7 +25,8 @@
 module cache_memory #(
     parameter MEMORY_SIZE = 4096, //4 KB by default
     parameter MEMORY_LATENCY = 5,
-    parameter LOAD_PROGRAM = 1 )( //no of cycles to memory takes to respond
+    parameter LOAD_PROGRAM = 1,
+    parameter PROGRAM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex"  )( //no of cycles to memory takes to respond
     input wire Clk,
     input wire reset,
     
@@ -43,6 +44,7 @@ module cache_memory #(
     localparam TOTAL_MEMORY_SIZE = 2*MEMORY_SIZE;
     localparam NUM_BLOCKS = TOTAL_MEMORY_SIZE/16;
     reg [127:0] memory [0:NUM_BLOCKS-1]; //stores the actual 128 bit block
+    reg [31:0] program_words [0:MEMORY_SIZE/4-1];
     localparam IDLE = 2'b00;
     localparam BUSY = 2'b01;
     localparam DONE = 2'b10;
@@ -58,43 +60,18 @@ module cache_memory #(
         for(i =0; i< NUM_BLOCKS; i=i+1) begin
             memory[i] = 128'd0;
             end
+        for(i = 0; i< MEMORY_SIZE/4; i = i+1) begin
+            program_words[i] = 32'd0;
+         end
           if(LOAD_PROGRAM) begin
-            memory[0] = {
-    32'hF9008003,
-    32'h9B027C23,
-    32'hD28000E2,
-    32'hD2800C81
-};
-        
-        memory[1] = {
-    32'h9AC20CC7,
-    32'hCB0103E6,
-    32'h9AC20C25,
-    32'h9AC20864
-};
-        
-        memory[2] = { 32'hD280018A,
-        32'hD2800029,
-        32'h9ADF0828,
-        32'hD2800C68};
-        
-        memory[3] = {
-         32'h9AC229AE,
-        32'hCB0B03ED,
-        32'h9AC2256C,
-        32'h9ACA212B};
-        
-memory[4] = {
-    32'hF9408411,
-    32'hF900840E,
-    32'hF9408010,
-    32'h9AC225AF
-};
-        
-        
-        memory[5] = {
-         96'd0,
-        32'h14000000};
+              $readmemh(PROGRAM_FILE, program_words);
+              for(i = 0; i<MEMORY_SIZE/16; i =i+1) begin
+                memory[i] = {program_words[i*4 + 3],
+                program_words[i*4 + 2],
+                program_words[i*4 + 1],
+                program_words[i*4]
+        };
+        end
         end
         end
             

@@ -52,7 +52,7 @@ always @(*) begin
         `LSL: BusW = BusA<<BusB[5:0];
         `LSR: BusW = BusA>>BusB[5:0];
         `ASR: BusW = $signed(BusA) >>> BusB[5:0];
-        `MUL: BusW = BusA*BusB;
+        `MUL: BusW = 64'b0;
                 
         default:BusW = 64'b0;
      endcase

@@ -61,7 +61,7 @@ module core_pipeline #(
 
    always @(posedge Clk) begin
     if (reset)
-        PC <= 64'd0;
+    PC <= 64'd0;
     else if (!pc_stall) begin
         if (branch_taken)
             PC <= branch_target;
@@ -87,7 +87,7 @@ end
     );
     
     //ID stage
-       wire Reg2Loc_ID;
+    wire Reg2Loc_ID;
     wire ALUSrc_ID;
     wire MemtoReg_ID;
     wire RegWrite_ID;
@@ -99,11 +99,12 @@ end
     wire BCond_ID;
     wire IsDiv_ID;
     wire DivSigned_ID;
+    wire IsMul_ID;
     wire [3:0] ALUOp_ID;
     wire [2:0] SignOp_ID;
     wire [63:0] ReadData1_ID;
     wire [63:0] ReadData2_ID;
-      wire [63:0] Immediate_ID;
+    wire [63:0] Immediate_ID;
     wire [4:0] Rn_ID;
     wire [4:0] Rm_ID;
     wire [4:0] Rd_ID;
@@ -133,7 +134,8 @@ end
         .IsDiv(IsDiv_ID),
         .DivSigned(DivSigned_ID),
         .opcode(IF_Instruction[31:21]),
-        .funct(IF_Instruction[15:10])
+        .funct(IF_Instruction[15:10]),
+        .IsMul(IsMul_ID)
     );
      regfile u_regfile(
         .BusA(ReadData1_ID),
@@ -175,6 +177,7 @@ end
     wire ID_BCond;
     wire ID_IsDiv;
     wire ID_DivSigned;
+    wire ID_IsMul;
     wire ID_valid;
      ID_EX u_ID_EX(
         .Clk(Clk),
@@ -222,7 +225,9 @@ end
         .BCond_out(ID_BCond),
         .IsDiv_out(ID_IsDiv),
         .DivSigned_out(ID_DivSigned),
-        .valid(ID_valid)
+        .valid(ID_valid),
+        .IsMul_in(IsMul_ID),
+        .IsMul_out(ID_IsMul)
     );
     
     //EX stage
@@ -260,6 +265,12 @@ end
     wire [63:0] div_remainder;
     wire div_stall;
     reg div_started;
+    wire mul_start;
+    wire mul_busy;
+    wire mul_done;
+    wire [63:0] mul_result;
+    wire mul_stall;
+    reg mul_started;
     //forwarding unit
     
     always@(*) begin
@@ -292,7 +303,17 @@ end
                end
          assign EX_ALU_B = ID_ALUSrc ? ID_Immediate:ForwardDataB;
          //div integration
-    assign div_start = ID_valid && ID_IsDiv && !div_started && !div_done;always @(posedge Clk) begin
+    assign div_start = ID_valid && ID_IsDiv && !div_started && !div_done;
+   assign mul_start = ID_valid && ID_IsMul && !mul_started && !mul_done;
+    always @(posedge Clk) begin
+    if (reset)
+        mul_started <= 1'b0;
+    else if (mul_start)
+        mul_started <= 1'b1;
+    else if (mul_done)
+        mul_started <= 1'b0;
+end
+    always @(posedge Clk) begin
     if (reset)
         div_started <= 1'b0;
     else if (div_start)
@@ -300,7 +321,6 @@ end
     else if (div_done)
         div_started <= 1'b0;
 end
-    
          alu u_alu(
         .BusW(ALU_Result),
         .BusA(ForwardDataA),
@@ -325,6 +345,16 @@ end
     .remainder(div_remainder)
 );
 
+    mul_unit u_mul_unit(
+    .Clk(Clk),
+    .reset(reset),
+    .start(mul_start),
+    .operand_a(ForwardDataA),
+    .operand_b(ForwardDataB),
+    .busy(mul_busy),
+    .done(mul_done),
+    .result(mul_result)
+);
     condcheck u_condcheck(
         .cond(ID_Instruction[3:0]),
         .Flags(CurrentFlags),
@@ -333,32 +363,32 @@ end
     
  setflags u_setflags(
         .Clk(Clk),
-        .Setflags(ID_Setflags && ID_valid && !div_stall),
+        .Setflags(ID_Setflags && ID_valid && !div_stall && !mul_stall),
         .FlagsIn({ALU_Neg, ALU_Zero,
                   ALU_Carry, ALU_Overflow}),
         .Flags(CurrentFlags)
     );
     
     //Branch Decision
-    assign branch_taken = ID_valid && !data_cache_stall && !div_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
+    assign branch_taken = ID_valid && !data_cache_stall && !div_stall && !mul_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
     assign branch_target = ID_PC + ID_Immediate;
-    assign flush_ifid = branch_taken || (instruction_cache_stall && !data_cache_stall && !load_use_stall && !div_stall);
-    assign flush_idex = !data_cache_stall && !div_stall && (branch_taken || load_use_stall);
+    assign flush_ifid = branch_taken || (instruction_cache_stall && !data_cache_stall && !load_use_stall && !div_stall && !mul_stall);
+    assign flush_idex = !data_cache_stall && !div_stall && !mul_stall && (branch_taken || load_use_stall);
       EX_MEM u_EX_MEM(
         .Clk(Clk),
         .reset(reset),
         .stall(exmem_stall),
         .flush(1'b0),
-        .ALUResult_in(ID_IsDiv ? div_quotient : ALU_Result),
+        .ALUResult_in(ID_IsDiv ? div_quotient :ID_IsMul ? mul_result: ALU_Result),
         .WriteData_in(ForwardDataB),
         .Rd_in(ID_Rd),
         .Flags_in({ALU_Neg, ALU_Zero,  ALU_Carry, ALU_Overflow}),
-        .MemRead_in(ID_MemRead && ID_valid && !div_stall),
-        .MemWrite_in(ID_MemWrite && ID_valid && !div_stall),
-        .MemtoReg_in(ID_MemtoReg && ID_valid && !div_stall),
-        .RegWrite_in(ID_RegWrite && ID_valid && !div_stall),
-        .Setflags_in(ID_Setflags && ID_valid && !div_stall),
-        .valid_in(ID_valid && !div_stall),
+        .MemRead_in(ID_MemRead && ID_valid && !div_stall &&!mul_stall),
+        .MemWrite_in(ID_MemWrite && ID_valid && !div_stall && !mul_stall),
+        .MemtoReg_in(ID_MemtoReg && ID_valid && !div_stall && !mul_stall),
+        .RegWrite_in(ID_RegWrite && ID_valid && !div_stall && !mul_stall),
+        .Setflags_in(ID_Setflags && ID_valid && !div_stall && !mul_stall),
+        .valid_in(ID_valid && !div_stall && !mul_stall),
         .ALUResult_out(EX_ALUResult),
         .WriteData_out(EX_WriteData),
         .Rd_out(EX_Rd),
@@ -406,10 +436,12 @@ MEM_WB u_MEM_WB(
     assign instruction_cache_stall = USE_CACHE && !ICacheReady;
     assign data_cache_stall = USE_CACHE && EX_valid && (EX_MemRead || EX_MemWrite) && !DCacheReady;
     assign cache_stall = instruction_cache_stall || data_cache_stall;
-    assign pc_stall = data_cache_stall || ((instruction_cache_stall || load_use_stall || div_stall) && !branch_taken);
-    assign ifid_stall = data_cache_stall|| ((load_use_stall || div_stall) && !branch_taken);
-    assign idex_stall = data_cache_stall || div_stall;
+    assign pc_stall = data_cache_stall || ((instruction_cache_stall || load_use_stall || div_stall || mul_stall) && !branch_taken);
+    assign ifid_stall = data_cache_stall|| ((load_use_stall || div_stall || mul_stall) && !branch_taken);
+    assign idex_stall = data_cache_stall || div_stall || mul_stall;
     assign exmem_stall = data_cache_stall;
     assign memwb_stall = data_cache_stall;
     assign div_stall = ID_valid && ID_IsDiv && !div_done;
+    assign mul_stall = ID_valid && ID_IsMul && !mul_done;
 endmodule
+

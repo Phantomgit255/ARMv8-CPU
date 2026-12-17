@@ -23,7 +23,8 @@
 module top_cache #(
     parameter MEMORY_SIZE = 4096,
     parameter MEMORY_LATENCY = 5,
-    parameter LOAD_PROGRAM = 1)(
+    parameter LOAD_PROGRAM = 1,
+     parameter PROGRAM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex")(
     input wire Clk,
     input wire reset,
     output wire [63:0] debug_pc,
@@ -159,7 +160,7 @@ cache #(.CACHE_SIZE(256),.BLOCK_SIZE(16),.ASSOCIATIVITY(2)
 assign DMemReadData = DCacheData[DMemAddr[3]* 64+:64]; 
 
 // Shared main memory
-cache_memory #( .MEMORY_SIZE(MEMORY_SIZE), .MEMORY_LATENCY(MEMORY_LATENCY),.LOAD_PROGRAM(LOAD_PROGRAM)
+cache_memory #( .MEMORY_SIZE(MEMORY_SIZE), .MEMORY_LATENCY(MEMORY_LATENCY),.LOAD_PROGRAM(LOAD_PROGRAM), .PROGRAM_FILE(PROGRAM_FILE)
 ) MainMemory ( .Clk(Clk), .reset(reset),  .mem_read_request(mem_read_request),.mem_address(mem_address),.mem_ready(mem_ready),.mem_read_data(mem_read_data),
 .mem_write_request(mem_write_request), .mem_write_data(mem_write_data)
 );
