@@ -370,7 +370,8 @@ end
     );
     
     //Branch Decision
-    assign branch_taken = ID_valid && !data_cache_stall && !div_stall && !mul_stall && (ID_Uncondbranch || (ID_Branch && ALU_Zero) || (ID_BCond && cond_true));
+    wire cbz_zero = (ForwardDataB == 64'd0);
+    assign branch_taken = ID_valid && !data_cache_stall && !div_stall && !mul_stall && (ID_Uncondbranch || (ID_Branch && cbz_zero) || (ID_BCond && cond_true));
     assign branch_target = ID_PC + ID_Immediate;
     assign flush_ifid = branch_taken || (instruction_cache_stall && !data_cache_stall && !load_use_stall && !div_stall && !mul_stall);
     assign flush_idex = !data_cache_stall && !div_stall && !mul_stall && (branch_taken || load_use_stall);

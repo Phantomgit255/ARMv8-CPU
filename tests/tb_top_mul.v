@@ -19,95 +19,89 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-module tb_top_mul;
+
+module tb_mul_unit;
 
     reg Clk;
     reg reset;
+    reg start;
+    reg [63:0] operand_a;
+    reg [63:0] operand_b;
 
-    wire [63:0] debug_pc;
-    wire [31:0] debug_instruction;
-    wire [63:0] debug_dmem_addr;
-    wire [63:0] debug_dmem_wdata;
-    wire [63:0] debug_dmem_rdata;
-    wire debug_dmem_read;
-    wire debug_dmem_write;
+    wire busy;
+    wire done;
+    wire [63:0] result;
 
-    integer errors;
-
-    top_cache uut (
+    mul_unit uut (
         .Clk(Clk),
         .reset(reset),
-        .debug_pc(debug_pc),
-        .debug_instruction(debug_instruction),
-        .debug_dmem_addr(debug_dmem_addr),
-        .debug_dmem_wdata(debug_dmem_wdata),
-        .debug_dmem_rdata(debug_dmem_rdata),
-        .debug_dmem_read(debug_dmem_read),
-        .debug_dmem_write(debug_dmem_write)
+        .start(start),
+        .operand_a(operand_a),
+        .operand_b(operand_b),
+        .busy(busy),
+        .done(done),
+        .result(result)
     );
+
+    always #5 Clk = ~Clk;
 
     initial begin
         Clk = 0;
-        forever #5 Clk = ~Clk;
-    end
-
-    initial begin
         reset = 1;
-        errors = 0;
+        start = 0;
+        operand_a = 0;
+        operand_b = 0;
 
         #20;
         reset = 0;
 
-        // Allow both multiplications and all memory stores to complete.
-        #10000;
+        // Test 1: 5 * 7 = 35
+        @(negedge Clk);
+        operand_a = 64'd5;
+        operand_b = 64'd7;
+        start = 1;
 
-        $display("\n========== MULTIPLIER INTEGRATION TEST ==========");
+        @(negedge Clk);
+        start = 0;
 
-        // Physical data memory block 272: addresses 0x100 and 0x108
-        if (uut.MainMemory.memory[272][63:0] == 64'd700)
-            $display("PASS: X3 * X2 stored correctly = 700");
-        else begin
-            $display("FAIL: First multiplication = %0d",
-                     uut.MainMemory.memory[272][63:0]);
-            errors = errors + 1;
-        end
-
-        if (uut.MainMemory.memory[272][127:64] == 64'd800)
-            $display("PASS: Dependent ADD after first MUL = 800");
-        else begin
-            $display("FAIL: First dependent ADD = %0d",
-                     uut.MainMemory.memory[272][127:64]);
-            errors = errors + 1;
-        end
-
-        // Physical data memory block 273: addresses 0x110 and 0x118
-        if (uut.MainMemory.memory[273][63:0] == 64'd700)
-            $display("PASS: Second multiplication = 700");
-        else begin
-            $display("FAIL: Second multiplication = %0d",
-                     uut.MainMemory.memory[273][63:0]);
-            errors = errors + 1;
-        end
-
-        if (uut.MainMemory.memory[273][127:64] == 64'd800)
-            $display("PASS: Dependent ADD after second MUL = 800");
-        else begin
-            $display("FAIL: Second dependent ADD = %0d",
-                     uut.MainMemory.memory[273][127:64]);
-            errors = errors + 1;
-        end
-
-        $display("\n========== TEST SUMMARY ==========");
-
-        if (errors == 0)
-            $display("ALL MULTIPLIER INTEGRATION TESTS PASSED");
+        wait(done);
+        if (result == 64'd35)
+            $display("PASS: 5 * 7 = 35");
         else
-            $display("TEST FAILED: %0d errors", errors);
+            $display("FAIL: 5 * 7, got %d", result);
 
-        $display("Final PC = %h", debug_pc);
+        // Test 2: 100 * 7 = 700
+        @(negedge Clk);
+        operand_a = 64'd100;
+        operand_b = 64'd7;
+        start = 1;
 
+        @(negedge Clk);
+        start = 0;
+
+        wait(done);
+        if (result == 64'd700)
+            $display("PASS: 100 * 7 = 700");
+        else
+            $display("FAIL: 100 * 7, got %d", result);
+
+        // Test 3: low 64 bits of a large product
+        @(negedge Clk);
+        operand_a = 64'hFFFFFFFFFFFFFFFF;
+        operand_b = 64'd2;
+        start = 1;
+
+        @(negedge Clk);
+        start = 0;
+
+        wait(done);
+        if (result == 64'hFFFFFFFFFFFFFFFE)
+            $display("PASS: large multiplication");
+        else
+            $display("FAIL: large multiplication, got %h", result);
+
+        #20;
         $finish;
     end
 
 endmodule
-

@@ -33,7 +33,7 @@ module mul_unit(
     reg [63:0] multiplicand;
     reg [63:0] multiplier;
     reg [63:0] product;
-    reg [63:0] count;
+    reg [5:0] count;
     
     assign result = product;
     always@(posedge Clk) begin
@@ -41,7 +41,7 @@ module mul_unit(
             multiplicand <= 64'd0;
              multiplier   <= 64'd0;
             product      <= 64'd0;
-            count        <= 7'd0;
+            count        <= 6'd0;
             busy         <= 1'b0;
             done         <= 1'b0;
           end
@@ -61,7 +61,7 @@ module mul_unit(
                       end
                     multiplicand <= multiplicand << 1;
                     multiplier <= multiplier >> 1;
-                    if(count == 7'd63) begin
+                    if(count == 6'd63) begin
                         busy <= 1'b0;
                         done <= 1'b1;
                         

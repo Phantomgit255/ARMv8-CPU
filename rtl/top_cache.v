@@ -71,9 +71,12 @@ module top_cache #(
     localparam ARB_IDLE = 2'b00;
     localparam ARB_I_BUSY = 2'b01;
     localparam ARB_D_BUSY = 2'b10;
-    
+    localparam ARB_WB_BUSY = 2'b11;
     reg [1:0] arb_state;
-    
+    reg wb_valid;
+    reg [63:0] wb_address;
+    reg [63:0] wb_data;
+    wire wb_accept = DCacheMemWrite && !wb_valid && (arb_state != ARB_WB_BUSY) && (arb_state != ARB_D_BUSY);
     always@(*) begin 
         mem_read_request  = 1'b0;
         mem_write_request = 1'b0;
@@ -81,7 +84,7 @@ module top_cache #(
         mem_write_data = 64'd0;
          ICacheMemReady = 1'b0;
         ICacheMemReadData = 128'd0;
-        DCacheMemReady = 1'b0; 
+        DCacheMemReady = wb_accept;
         DCacheMemReadData = 128'd0;
         
         case(arb_state)
@@ -95,11 +98,14 @@ module top_cache #(
              end
              ARB_D_BUSY: begin
                 mem_read_request = DCacheMemRead;
-                mem_write_request = DCacheMemWrite;
                 mem_address = DCacheMemAddr + MEMORY_SIZE;
-                mem_write_data = DCacheMemWriteData;
                 DCacheMemReady = mem_ready;
                 DCacheMemReadData = mem_read_data;
+                end
+             ARB_WB_BUSY: begin
+                mem_write_request = wb_valid;
+                mem_address = wb_address + MEMORY_SIZE;
+                mem_write_data = wb_data;
                 end
                 default: begin
                 end
@@ -109,11 +115,23 @@ module top_cache #(
   always@(posedge Clk) begin
     if(reset) begin
         arb_state <= ARB_IDLE;
+        wb_valid <= 1'b0;
+        wb_address <= 64'd0;
+        wb_data <= 64'd0;
+        
       end
       else begin 
+        if(wb_accept) begin
+            wb_valid <= 1'b1;
+            wb_address <= DCacheMemAddr;
+            wb_data<=DCacheMemWriteData;
+          end
         case(arb_state)
             ARB_IDLE: begin
-                if(DCacheMemRead || DCacheMemWrite) begin
+                if(wb_valid) begin 
+                    arb_state <= ARB_WB_BUSY;
+                    end
+                else if(DCacheMemRead) begin
                     arb_state <= ARB_D_BUSY;
                 end
                 else if (ICacheMemRead) begin
@@ -130,6 +148,12 @@ module top_cache #(
                         arb_state<=ARB_IDLE;
                       end
                    end
+               ARB_WB_BUSY: begin
+                if(mem_ready) begin
+                    wb_valid <= 1'b0;
+                    arb_state <= ARB_IDLE;
+                    end
+                    end
                    default: begin
                     arb_state<=ARB_IDLE;
                   end

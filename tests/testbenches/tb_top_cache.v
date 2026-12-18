@@ -35,13 +35,15 @@ module tb_top_cache;
     integer data_cache_stall_cycles = 0;
     integer branch_count = 0;
 
+    reg previous_branch_taken;
     reg previous_div_stall;
 
     top_cache #(
         .MEMORY_SIZE(4096),
         .MEMORY_LATENCY(5),
         .LOAD_PROGRAM(1),
-       .PROGRAM_FILE("C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/benchmark_branch.hex")) DUT (
+        .PROGRAM_FILE("C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex")
+    ) DUT (
         .Clk(Clk),
         .reset(reset)
     );
@@ -54,6 +56,7 @@ module tb_top_cache;
         Clk = 1'b0;
         reset = 1'b1;
         previous_div_stall = 1'b0;
+        previous_branch_taken = 1'b0;
 
         #20;
         reset = 1'b0;
@@ -118,6 +121,17 @@ module tb_top_cache;
         $display("Data Cache Stall Cycles  = %0d", data_cache_stall_cycles);
         $display("Branches Taken           = %0d", branch_count);
         $display("======================================");
+
+        // Final register values
+        $display("\n========== FINAL REGISTER VALUES ==========");
+        $display("X1 = %h", DUT.CPU.u_regfile.registers[1]);
+        $display("X2 = %h", DUT.CPU.u_regfile.registers[2]);
+        $display("X3 = %h", DUT.CPU.u_regfile.registers[3]);
+        $display("X4 = %h", DUT.CPU.u_regfile.registers[4]);
+        $display("X5 = %h", DUT.CPU.u_regfile.registers[5]);
+        $display("X6 = %h", DUT.CPU.u_regfile.registers[6]);
+        $display("X7 = %h", DUT.CPU.u_regfile.registers[7]);
+        $display("============================================");
 
         $finish;
     end
@@ -204,6 +218,9 @@ module tb_top_cache;
             total_cycles = 0;
             retired_instructions = 0;
 
+            previous_div_stall <= 1'b0;
+            previous_branch_taken <= 1'b0;
+
             load_use_stall_cycles = 0;
             divider_stall_cycles = 0;
             multiplier_stall_cycles = 0;
@@ -213,7 +230,7 @@ module tb_top_cache;
         else begin
             total_cycles = total_cycles + 1;
 
-            if (DUT.CPU.WB_valid)
+            if (DUT.CPU.WB_valid && !DUT.CPU.data_cache_stall)
                 retired_instructions = retired_instructions + 1;
 
             if (DUT.CPU.load_use_stall)
@@ -228,9 +245,22 @@ module tb_top_cache;
             if (DUT.CPU.data_cache_stall)
                 data_cache_stall_cycles = data_cache_stall_cycles + 1;
 
+            // Display every taken branch event
             if (DUT.CPU.branch_taken)
+                $display(
+                    "BRANCH EVENT | Time=%0t | ID_PC=%h | Instruction=%h",
+                    $time,
+                    DUT.CPU.ID_PC,
+                    DUT.CPU.ID_Instruction
+                );
+
+            // Count rising edges of branch_taken
+            if (DUT.CPU.branch_taken && !previous_branch_taken)
                 branch_count = branch_count + 1;
+
+            previous_branch_taken <= DUT.CPU.branch_taken;
         end
     end
 
 endmodule
+

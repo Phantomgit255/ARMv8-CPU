@@ -26,7 +26,7 @@ module cache_memory #(
     parameter MEMORY_SIZE = 4096, //4 KB by default
     parameter MEMORY_LATENCY = 5,
     parameter LOAD_PROGRAM = 1,
-    parameter PROGRAM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/program.hex"  )( //no of cycles to memory takes to respond
+    parameter PROGRAM_FILE = "C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/tests/programs/benchmark_memory.hex" )( //no of cycles to memory takes to respond
     input wire Clk,
     input wire reset,
     

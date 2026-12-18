@@ -49,7 +49,7 @@ module top_fgpa(
             5: debug_led = debug_pc[47:40];
             6: debug_led = debug_pc[55:48];
             7: debug_led = debug_pc[63:56];
-             8:  debug_led = debug_instruction[7:0];
+            8:  debug_led = debug_instruction[7:0];
             9:  debug_led = debug_instruction[15:8];
             10: debug_led = debug_instruction[23:16];
             11: debug_led = debug_instruction[31:24];
@@ -61,7 +61,7 @@ module top_fgpa(
             17: debug_led = debug_dmem_addr[47:40];
             18: debug_led = debug_dmem_addr[55:48];
             19: debug_led = debug_dmem_addr[63:56];
-              20: debug_led = debug_dmem_wdata[7:0];
+            20: debug_led = debug_dmem_wdata[7:0];
             21: debug_led = debug_dmem_wdata[15:8];
             22: debug_led = debug_dmem_wdata[23:16];
             23: debug_led = debug_dmem_wdata[31:24];
@@ -77,7 +77,7 @@ module top_fgpa(
             33: debug_led = debug_dmem_rdata[47:40];
             34: debug_led = debug_dmem_rdata[55:48];
             35: debug_led = debug_dmem_rdata[63:56];
-             36: debug_led = {7'b0, debug_dmem_read};
+            36: debug_led = {7'b0, debug_dmem_read};
             37: debug_led = {7'b0, debug_dmem_write};
         default: debug_led = 8'b0;
         endcase
