@@ -444,5 +444,20 @@ MEM_WB u_MEM_WB(
     assign memwb_stall = data_cache_stall;
     assign div_stall = ID_valid && ID_IsDiv && !div_done;
     assign mul_stall = ID_valid && ID_IsMul && !mul_done;
+    
+    
+    reg[63:0] cycle_count;
+    reg[63:0] retired_count;
+    always@(posedge Clk) begin
+        if(reset) begin 
+            cycle_count<=64'd0;
+            retired_count<=64'd0;
+         end
+        else begin 
+            cycle_count<=cycle_count + 64'd1;
+            if(WB_valid && !memwb_stall)
+                retired_count <= retired_count + 64'd1;
+            end
+         end
 endmodule
 
