@@ -1,0 +1,45 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2023 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2023.1 (win64) Build 3865809 Sun May  7 15:05:29 MDT 2023
+| Date         : Sat Dec 19 17:36:50 2026
+| Host         : DESKTOP-2F6CFEH running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file C:/Users/praha/OneDrive/Desktop/ARMv8_CPU/docs/reports/hierarchical_utilization.rpt
+| Design       : top_fpga
+| Device       : xc7a35tcpg236-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------------+
+|     Instance     |     Module    | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------------+
+| top_fpga         |         (top) |       4864 |       4776 |      88 |    0 | 7791 |      2 |      0 |          0 |
+|   (top_fpga)     |         (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   CPU            |     top_cache |       4864 |       4776 |      88 |    0 | 7791 |      2 |      0 |          0 |
+|     (CPU)        |     top_cache |          0 |          0 |       0 |    0 |   79 |      0 |      0 |          0 |
+|     CPU          | core_pipeline |       2864 |       2776 |      88 |    0 | 1165 |      0 |      0 |          0 |
+|       (CPU)      | core_pipeline |        186 |        186 |       0 |    0 |   86 |      0 |      0 |          0 |
+|       u_EX_MEM   |        EX_MEM |        210 |        210 |       0 |    0 |  154 |      0 |      0 |          0 |
+|       u_ID_EX    |         ID_EX |        999 |        999 |       0 |    0 |  287 |      0 |      0 |          0 |
+|       u_IF_ID    |         IF_ID |        139 |        139 |       0 |    0 |   97 |      0 |      0 |          0 |
+|       u_MEM_WB   |        MEM_WB |        704 |        704 |       0 |    0 |  136 |      0 |      0 |          0 |
+|       u_div_unit |      div_unit |        402 |        402 |       0 |    0 |  201 |      0 |      0 |          0 |
+|       u_mul_unit |      mul_unit |        137 |        137 |       0 |    0 |  200 |      0 |      0 |          0 |
+|       u_regfile  |       regfile |         90 |          2 |      88 |    0 |    0 |      0 |      0 |          0 |
+|       u_setflags |      setflags |          2 |          2 |       0 |    0 |    4 |      0 |      0 |          0 |
+|     DCache       |         cache |        920 |        920 |       0 |    0 | 3251 |      0 |      0 |          0 |
+|     ICache       |       cache_0 |        913 |        913 |       0 |    0 | 3185 |      0 |      0 |          0 |
+|     MainMemory   |  cache_memory |        167 |        167 |       0 |    0 |  111 |      2 |      0 |          0 |
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,11 @@
+benchmark,instr,cycles,cpi,ipc,icache_access,icache_hits,dcache_access,dcache_hits,load_use_stalls,divider_stalls,multiplier_stalls,dcache_stalls,branches_taken,status
+mixed,21,243,11.5714,0.0864,169,163,4,2,0,100,65,15,1,PASS
+alu,21,91,4.3333,0.2308,25,19,0,0,0,0,0,0,1,PASS
+dependencies,21,91,4.3333,0.2308,25,19,0,0,0,0,0,0,1,PASS
+memory_cache,21,133,6.3333,0.1579,47,41,9,5,21,0,0,50,1,PASS
+load_dependencies,21,128,6.0952,0.1641,61,55,6,2,3,0,0,46,1,PASS
+branches,19,93,4.8947,0.2043,27,21,0,0,0,0,0,0,3,PASS
+mul_div,21,571,27.1905,0.0368,505,499,0,0,0,264,260,0,1,PASS
+loop_alu,4003,6027,1.5056,0.6642,6003,6000,0,0,0,0,0,0,1000,PASS
+loop_unrolled,5503,6549,1.1901,0.8403,6505,6501,0,0,0,0,0,0,500,PASS
+loop_mem,5005,8053,1.6090,0.6215,8020,8017,1001,999,1000,0,0,15,1000,PASS

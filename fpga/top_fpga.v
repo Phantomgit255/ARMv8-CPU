@@ -20,7 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module top_fgpa(
+module top_fpga(
     input wire Clk,
     input wire reset,
     input wire [5:0] debug_select,

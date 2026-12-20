@@ -29,47 +29,50 @@ module mul_unit(
     output reg busy,
     output reg done,
     output wire [63:0] result
-    );
+);
+
     reg [63:0] multiplicand;
     reg [63:0] multiplier;
-    reg [63:0] product;
     reg [5:0] count;
-    
+    reg [63:0] product;
+
     assign result = product;
-    always@(posedge Clk) begin
-        if(reset) begin
+
+    always @(posedge Clk) begin
+        if (reset) begin
             multiplicand <= 64'd0;
-             multiplier   <= 64'd0;
-            product      <= 64'd0;
-            count        <= 6'd0;
-            busy         <= 1'b0;
-            done         <= 1'b0;
-          end
-          else begin
+            multiplier <= 64'd0;
+            product <= 64'd0;
+            count <= 6'd0;
+            busy <= 1'b0;
             done <= 1'b0;
-            if(start && !busy) begin
+        end
+        else begin
+            done <= 1'b0;
+
+            if (start && !busy) begin
                 multiplicand <= operand_a;
-                multiplier<= operand_b;
-                product<=64'd0;
-                count<=7'd0;
-                busy<=1'b1;
+                multiplier <= operand_b;
+                product <= 64'd0;
+                count <= 7'd0;
+                busy <= 1'b1;
+            end
+            else if (busy) begin
+                if (multiplier[0]) begin
+                    product <= product + multiplicand;
                 end
-                else if(busy) begin
-                    //if (1)
-                    if(multiplier[0]) begin
-                        product <= product+multiplicand;
-                      end
-                    multiplicand <= multiplicand << 1;
-                    multiplier <= multiplier >> 1;
-                    if(count == 6'd63) begin
-                        busy <= 1'b0;
-                        done <= 1'b1;
-                        
-                      end
-                    count <= count + 1'b1;
-                  end
-                 end
-                 end
-                        
-                    
+
+                multiplicand <= multiplicand << 1;
+                multiplier <= multiplier >> 1;
+
+                if (count == 6'd63) begin
+                    busy <= 1'b0;
+                    done <= 1'b1;
+                end
+
+                count <= count + 1'b1;
+            end
+        end
+    end
+
 endmodule
